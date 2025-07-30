@@ -1,0 +1,42 @@
+# 忽略编译生成的文件
+*.o
+*.elf
+*.bin
+*.hex
+*.map
+*.d
+*.a
+*.out
+
+# 忽略中间文件
+*.dep
+*.obj
+*.log
+
+# 忽略Makefile生成的文件
+Makefile~
+
+# 忽略IDE相关文件
+.vscode/
+*.swp
+*.swo
+*.user
+*.crf
+
+# 忽略调试相关文件
+*.launch
+*.debug
+
+# 忽略固件库的临时文件
+Middlewares/
+Drivers/
+
+# 忽略其他临时文件
+*.bak
+*.tmp
+*.temp
+*.~*
+
+# 忽略生成的文件夹
+build/
+STM32F4xx_HAL_Driver/

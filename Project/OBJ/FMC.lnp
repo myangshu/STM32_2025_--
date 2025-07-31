@@ -5,9 +5,7 @@
 ".\obj\delay.o"
 ".\obj\fmc.o"
 ".\obj\key.o"
-".\obj\lcd.o"
 ".\obj\led.o"
-".\obj\ltdc.o"
 ".\obj\sdram.o"
 ".\obj\stm32f429_winner.o"
 ".\obj\usart.o"
@@ -31,6 +29,10 @@
 ".\obj\stm32f4xx_hal_ltdc_ex.o"
 ".\obj\startup_stm32f429xx.o"
 ".\obj\fmc_driver.o"
+".\obj\freq_test.o"
+".\obj\dft.o"
+".\obj\fft.o"
+"..\CMSIS copy\Lib\ARM\arm_cortexM4lf_math.lib"
 --library_type=microlib --strict --scatter ".\OBJ\FMC.sct"
 --summary_stderr --info summarysizes --map --load_addr_map_info --xref --callgraph --symbols
 --info sizes --info totals --info unused --info veneers

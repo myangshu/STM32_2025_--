@@ -4,20 +4,51 @@
 
 #define NUM_PEAKS 5
 
-float32_t fft_input[2 * FFT_SIZE];   // å®éƒ¨å’Œè™šéƒ¨äº¤æ›¿
-float32_t fft_output[FFT_SIZE];      // å¹…å€¼è°±
+float32_t fft_input[2 * FFT_SIZE]; // Êµ²¿ºÍĞé²¿½»Ìæ
+float32_t fft_output[2 * FFT_SIZE];	   // ·ùÖµÆ×
 float32_t samp[FFT_SIZE] = {1};
 #else
-extern float32_t DFT_input[2*DFT_SIZE];
-extern float32_t mag_out[DFT_SIZE/2];
+extern float32_t DFT_input[2 * DFT_SIZE];
+extern float32_t mag_out[DFT_SIZE / 2];
 #endif
 
-void FFT_init(	FFT_main_struct *FFT_struct,
-				float32_t FFT_FS,
-				uint16_t dc_component,
-				uint8_t FFT_DFT,				 //0-FFT,1-DFT
-				FFT_window_type type
-)
+void window_rectangular_f32(float32_t *dst, uint32_t length)
+{
+	for (uint32_t i = 0; i < length; i++)
+	{
+		dst[i] = 1.0f;
+	}
+}
+
+void window_hamming_f32(float32_t *dst, uint32_t length)
+{
+	for (uint32_t i = 0; i < length; i++)
+	{
+		dst[i] = 0.54f - 0.46f * cosf(2.0f * PI * i / (length - 1));
+	}
+}
+
+void window_hanning_f32(float32_t *dst, uint32_t length)
+{
+	for (uint32_t i = 0; i < length; i++)
+	{
+		dst[i] = 0.5f * (1.0f - cosf(2.0f * PI * i / (length - 1)));
+	}
+}
+
+void window_bartlett_f32(float32_t *dst, uint32_t length)
+{
+	for (uint32_t i = 0; i < length; i++)
+	{
+		dst[i] = 1.0f - fabsf((2.0f * i - (length - 1)) / (float32_t)(length - 1));
+	}
+}
+
+void FFT_init(FFT_main_struct *FFT_struct,
+			  float32_t FFT_FS,
+			  uint16_t dc_component,
+			  uint8_t FFT_DFT, // 0-FFT,1-DFT
+			  FFT_window_type type)
 {
 #ifdef FFT_SIZE
 	FFT_struct->fft_input = fft_input;
@@ -26,26 +57,26 @@ void FFT_init(	FFT_main_struct *FFT_struct,
 	FFT_struct->FFT_FS = FFT_FS;
 	FFT_struct->dc_component = dc_component;
 	FFT_struct->type = type;
-	FFT_struct->adc_Vpp = 3.3f; // é»˜è®¤ Vpp ä¸º 3.3V
-	FFT_struct->adc_bits = 12;  // é»˜è®¤ ADC ä½å®½ä¸º 12 ä½
+	FFT_struct->adc_Vpp = 10.0f; // Ä¬ÈÏ Vpp Îª 3.3V
+	FFT_struct->adc_bits = 12;	 // Ä¬ÈÏ ADC Î»¿íÎª 12 Î»
 
 	switch (type)
-		{
-			case type_Rectangular:
-				break;
-			case type_hamming:
-				arm_hamming_f32(samp,FFT_SIZE);
-				break;
-			case type_hanning:
-				arm_hanning_f32(samp,FFT_SIZE);
-				break;
-			case type_bartlett:
-				arm_bartlett_f32(samp,FFT_SIZE);
-				break;
-			default:
-				printf("#error:Window function not implemented");
-				break;
-		}
+	{
+	case type_Rectangular:
+		break;
+	case type_hamming:
+		window_hamming_f32(samp, FFT_SIZE);
+		break;
+	case type_hanning:
+		window_hanning_f32(samp, FFT_SIZE);
+		break;
+	case type_bartlett:
+		window_bartlett_f32(samp, FFT_SIZE);
+		break;
+	default:
+		printf("#error:Window function not implemented");
+		break;
+	}
 #else
 
 	FFT_struct->fft_input = DFT_input;
@@ -54,198 +85,293 @@ void FFT_init(	FFT_main_struct *FFT_struct,
 	FFT_struct->FFT_FS = FFT_FS;
 	FFT_struct->dc_component = dc_component;
 	FFT_struct->type = type;
-	FFT_struct->adc_Vpp = 3.3f; // é»˜è®¤ Vpp ä¸º 3.3V
-	FFT_struct->adc_bits = 12;  // é»˜è®¤ ADC ä½å®½ä¸º 12 ä½
+	FFT_struct->adc_Vpp = 3.3f; // Ä¬ÈÏ Vpp Îª 3.3V
+	FFT_struct->adc_bits = 12;	// Ä¬ÈÏ ADC Î»¿íÎª 12 Î»
 
 #endif
 }
 
 #ifdef FFT_SIZE
 
-void prepare_fft_input(FFT_main_struct *FFT_struct,uint16_t *gADCSamples)
+void prepare_fft_input(FFT_main_struct *FFT_struct, uint16_t *gADCSamples)
 {
-    for (uint32_t i = 0; i < FFT_SIZE; i++)
-    {
-        // å®éƒ¨ä¸º ADC å€¼è½¬æ¢ä¸ºæµ®ç‚¹ï¼ˆå¯é€‰æ‹©å‡å»å¹³å‡å€¼å»ç›´æµåç§»ï¼‰dc_component
-        fft_input[2 * i]     = ((float32_t)(gADCSamples[i]) - FFT_struct->dc_component) * samp[i];
-        fft_input[2 * i + 1] = 0.0f;
-    }
+	for (uint32_t i = 0; i < FFT_SIZE; i++)
+	{
+		// Êµ²¿Îª ADC Öµ×ª»»Îª¸¡µã£¨¿ÉÑ¡Ôñ¼õÈ¥Æ½¾ùÖµÈ¥Ö±Á÷Æ«ÒÆ£©dc_component
+		fft_input[2 * i] = ((float32_t)(gADCSamples[i]) - FFT_struct->dc_component) * samp[i];
+		fft_input[2 * i + 1] = 0.0f;
+	}
 }
+void prepare_fft_input_whitoutwindow(FFT_main_struct *FFT_struct, uint16_t *gADCSamples)
+{
+	for (uint32_t i = 0; i < FFT_SIZE; i++)
+	{
+		// Êµ²¿Îª ADC Öµ×ª»»Îª¸¡µã£¨¿ÉÑ¡Ôñ¼õÈ¥Æ½¾ùÖµÈ¥Ö±Á÷Æ«ÒÆ£©dc_component
+		fft_input[2 * i] = ((float32_t)(gADCSamples[i]) - FFT_struct->dc_component);
+		fft_input[2 * i + 1] = 0.0f;
+	}
+}
+
 
 
 void perform_fft(FFT_main_struct *FFT_struct)
 {
-    // 1. æ‰§è¡Œ FFTï¼ˆä½¿ç”¨ CMSIS æä¾›çš„å¸¸é‡ç»“æ„ä½“ï¼‰
-    arm_cfft_instance_f32 *S = (arm_cfft_instance_f32 *)&arm_cfft_sR_f32_len1024;
-    arm_cfft_f32(S, fft_input, 0, 1);  // ifftFlag = 0, doBitReverse = 1
+	// 1. Ö´ĞĞ FFT£¨Ê¹ÓÃ CMSIS Ìá¹©µÄ³£Á¿½á¹¹Ìå£©
+	arm_cfft_instance_f32 *S = (arm_cfft_instance_f32 *)&arm_cfft_sR_f32_len1024;
+	arm_cfft_f32(S, fft_input, 0, 1); // ifftFlag = 0, doBitReverse = 1
 
-    // 2. è®¡ç®—å¤æ•°çš„å¹…åº¦ï¼ˆé¢‘è°±ï¼‰
-    arm_cmplx_mag_f32(fft_input, fft_output, FFT_SIZE);
+	// 2. ¼ÆËã¸´ÊıµÄ·ù¶È£¨ÆµÆ×£©
+	arm_cmplx_mag_f32(fft_input, fft_output, FFT_SIZE);
 }
-
 
 void print_fft_result(FFT_main_struct *FFT_struct)
 {
-    uint32_t max_index = 0;
-    float32_t max_value = 0;
+	uint32_t max_index = 0;
+	float32_t max_value = 0;
 
-    arm_max_f32(fft_output, FFT_SIZE / 2, &max_value, &max_index);
+	arm_max_f32(fft_output, FFT_SIZE / 2, &max_value, &max_index);
 
-    // è®¡ç®—é¢‘ç‡ = max_index * (Fs / N)
-    float32_t fs = FFT_struct->FFT_FS;
-    float32_t frequency = ((float32_t)max_index * fs) / FFT_SIZE;
-	
-	//é¢‘è°±ä¸€åŠï¼Œæ­£è´Ÿç”µå‹ä¸€èˆ¬ï¼Œæ±‚å‡ºå³°å³°å€¼ï¼š
-//	float32_t voltage_peak = (max_value / FFT_SIZE) * (3.3 / 4095) *4 ;
-	float32_t voltage_peak = (max_value / (float32_t)FFT_SIZE) 
-						 * (FFT_struct->adc_Vpp / ((1 << FFT_struct->adc_bits))) 						 * 4 
-						 * 1.8318518f;
-//	for(int i = 0;i<FFT_SIZE/2;i++){
-//		printf("%f\n",fft_output[i]);
-//		Delay_ms(1);
-//	}
-	printf("å•ç‚¹åŸºæ³¢é¢‘ç‡: %.2f Hz å•ç‚¹å³°å³°å€¼: %.4f Vpp\n", frequency, voltage_peak);
+	// ¼ÆËãÆµÂÊ = max_index * (Fs / N)
+	float32_t fs = FFT_struct->FFT_FS;
+	float32_t frequency = ((float32_t)max_index * fs) / FFT_SIZE;
+
+	// ÆµÆ×Ò»°ë£¬Õı¸ºµçÑ¹Ò»°ã£¬Çó³ö·å·åÖµ£º
+	//	float32_t voltage_peak = (max_value / FFT_SIZE) * (3.3 / 4095) *4 ;
+	float32_t voltage_peak = (max_value / (float32_t)FFT_SIZE) * (FFT_struct->adc_Vpp / ((1 << FFT_struct->adc_bits))) * 4 * 1.8318518f;
+	//	for(int i = 0;i<FFT_SIZE/2;i++){
+	//		printf("%f\n",fft_output[i]);
+	//		Delay_ms(1);
+	//	}
+	printf("µ¥µã»ù²¨ÆµÂÊ: %.2f Hz µ¥µã·å·åÖµ: %.4f Vpp\n", frequency, voltage_peak);
 }
 
-
-uint8_t select_max(FFT_main_struct *FFT_struct,uint16_t *n_peak, float *v_peak, float *f_peak, float *p_peak)
+uint8_t select_max(FFT_main_struct *FFT_struct, uint16_t *n_peak, float *v_peak, float *f_peak, float *p_peak)
 {
-    float peak_values[NUM_PEAKS] = {0};
-    int peak_indices[NUM_PEAKS] = {0};
-    float SF = (double)FFT_struct->FFT_FS / FFT_SIZE;
+	float peak_values[NUM_PEAKS] = {0};
+	int peak_indices[NUM_PEAKS] = {0};
+	float SF = (double)FFT_struct->FFT_FS / FFT_SIZE;
 
-    for (int i = 1; i < FFT_SIZE / 2 - 1; i++) // é¿å¼€ç›´æµåˆ†é‡å’Œé«˜é¢‘é•œåƒ
-    {
-        float value = fft_output[i];
-        // åˆ¤æ–­æ˜¯å¦æ˜¯å±€éƒ¨å³°å€¼
-        if (value > fft_output[i - 1] && value > fft_output[i + 1])
-        {
-            // æ’å…¥åˆ°å½“å‰å³°å€¼åˆ—è¡¨ï¼ˆé€‰æ‹©å‰ NUM_PEAKS ä¸ªæœ€å¤§çš„ï¼‰
-            for (int j = 0; j < NUM_PEAKS; j++)
-            {
-                if (value > peak_values[j])
-                {
-                    // åç§»è¾ƒå°çš„å€¼
-                    for (int k = NUM_PEAKS - 1; k > j; k--)
-                    {
-                        peak_values[k] = peak_values[k - 1];
-                        peak_indices[k] = peak_indices[k - 1];
-                    }
-                    peak_values[j] = value;
-                    peak_indices[j] = i;
-                    break;
-                }
-            }
-        }
-    }
+	for (int i = 1; i < FFT_SIZE / 2 - 1; i++) // ±Ü¿ªÖ±Á÷·ÖÁ¿ºÍ¸ßÆµ¾µÏñ
+	{
+		float value = fft_output[i];
+		// ÅĞ¶ÏÊÇ·ñÊÇ¾Ö²¿·åÖµ
+		if (value > fft_output[i - 1] && value > fft_output[i + 1])
+		{
+			// ²åÈëµ½µ±Ç°·åÖµÁĞ±í£¨Ñ¡ÔñÇ° NUM_PEAKS ¸ö×î´óµÄ£©
+			for (int j = 0; j < NUM_PEAKS; j++)
+			{
+				if (value > peak_values[j])
+				{
+					// ºóÒÆ½ÏĞ¡µÄÖµ
+					for (int k = NUM_PEAKS - 1; k > j; k--)
+					{
+						peak_values[k] = peak_values[k - 1];
+						peak_indices[k] = peak_indices[k - 1];
+					}
+					peak_values[j] = value;
+					peak_indices[j] = i;
+					break;
+				}
+			}
+		}
+	}
 
-    // è®¡ç®—æ¯ä¸ªå³°å€¼å¯¹åº”çš„é¢‘ç‡ã€å¹…å€¼ï¼ˆå¸¦çª—å‡½æ•°ä¿®æ­£ï¼‰
+	// ¼ÆËãÃ¿¸ö·åÖµ¶ÔÓ¦µÄÆµÂÊ¡¢·ùÖµ£¨´ø´°º¯ÊıĞŞÕı£©
 	for (int i = 0; i < NUM_PEAKS; i++)
 	{
 		n_peak[i] = peak_indices[i];
 
 		float energy = 0.0f;
 
-		// ç´¯åŠ  Â±2 ä¸ªé¢‘ç‚¹çš„å¹³æ–¹å’Œï¼Œåšå¸¦å®½åˆå¹¶
+		// ÀÛ¼Ó ¡À2 ¸öÆµµãµÄÆ½·½ºÍ£¬×ö´ø¿íºÏ²¢
 		for (int p = -2; p <= 2; p++)
 		{
 			int idx = peak_indices[i] + p;
 			if (idx >= 0 && idx < FFT_SIZE / 2)
 			{
-				// ADC æ•°å€¼ â†’ ç”µå‹ï¼Œå¹¶å½’ä¸€åŒ–
-				float voltage = (fft_output[idx] / FFT_SIZE) 
-							* (FFT_struct->adc_Vpp / ((1 << FFT_struct->adc_bits)));
+				// ADC ÊıÖµ ¡ú µçÑ¹£¬²¢¹éÒ»»¯
+				float voltage = (fft_output[idx] / FFT_SIZE) * (FFT_struct->adc_Vpp / ((1 << FFT_struct->adc_bits)));
 				energy += voltage * voltage;
 			}
 		}
 
-		// è®¡ç®—å³°å³°å€¼
+		// ¼ÆËã·å·åÖµ
 		float amplitude = sqrtf(energy) * 4.0f;
 
-		// // å¦‚æœä½¿ç”¨äº†çª—å‡½æ•°ï¼Œè¿›è¡Œå¹…åº¦è¡¥å¿
+		// // Èç¹ûÊ¹ÓÃÁË´°º¯Êı£¬½øĞĞ·ù¶È²¹³¥
 		// if (ADC_Win_flag == 1)
 
 		amplitude *= 1.6081518f;
 
-		v_peak[i] = amplitude;           // å³°å³°å€¼ï¼ˆVppï¼‰
-		f_peak[i] = SF * n_peak[i];      // é¢‘ç‡ = bin Ã— åˆ†è¾¨ç‡
+		v_peak[i] = amplitude;		// ·å·åÖµ£¨Vpp£©
+		f_peak[i] = SF * n_peak[i]; // ÆµÂÊ = bin ¡Á ·Ö±æÂÊ
 		p_peak[i] = atan2f(fft_input[2 * n_peak[i]], fft_input[2 * n_peak[i] + 1]);
 	}
 	float32_t h1 = v_peak[1] / v_peak[0];
 	float32_t h2 = v_peak[2] / v_peak[1];
-	if(h1 >0.22f)
+	if (h1 > 0.22f)
 	{
-		printf("æ–¹æ³¢ä¿¡å·\n");
+		printf("·½²¨ĞÅºÅ\n");
 		for (uint8_t i = 0; i < NUM_PEAKS; i++)
 		{
-			printf("ç‚¹ä½%d: é¢‘ç‡=%.2fHz, å³°å³°å€¼=%.4fVpp, ç›¸ä½=%.4f\n", 
-					i + 1, f_peak[i], v_peak[i] * 0.3364028118f, p_peak[i]);
+			printf("µãÎ»%d: ÆµÂÊ=%.2fHz, ·å·åÖµ=%.4fVpp, ÏàÎ»=%.4f\n",
+				   i + 1, f_peak[i], v_peak[i] * 0.3364028118f, p_peak[i]);
 		}
 		return 3;
 	}
-	else if(h1 >0.08f)
+	else if (h1 > 0.08f)
 	{
-		printf("ä¸‰è§’æ³¢ä¿¡å·\n");
+		printf("Èı½Ç²¨ĞÅºÅ\n");
 		for (uint8_t i = 0; i < NUM_PEAKS; i++)
 		{
-			printf("ç‚¹ä½%d: é¢‘ç‡=%.2fHz, å³°å³°å€¼=%.4fVpp, ç›¸ä½=%.4f\n", 
-					i + 1, f_peak[i], v_peak[i] * 0.53111729294478f, p_peak[i]);
+			printf("µãÎ»%d: ÆµÂÊ=%.2fHz, ·å·åÖµ=%.4fVpp, ÏàÎ»=%.4f\n",
+				   i + 1, f_peak[i], v_peak[i] * 0.53111729294478f, p_peak[i]);
 		}
 		return 2;
 	}
 	else
 	{
-		printf("æ­£å¼¦æ³¢ä¿¡å·\n");
+		printf("ÕıÏÒ²¨ĞÅºÅ\n");
 		for (uint8_t i = 0; i < NUM_PEAKS; i++)
 		{
-			printf("ç‚¹ä½%d: é¢‘ç‡=%.2fHz, å³°å³°å€¼=%.4fVpp, ç›¸ä½=%.4f\n", 
-					i + 1, f_peak[i], v_peak[i] * 0.43116032719836, p_peak[i]);
+			printf("µãÎ»%d: ÆµÂÊ=%.2fHz, ·å·åÖµ=%.4fVpp, ÏàÎ»=%.4f\n",
+				   i + 1, f_peak[i], v_peak[i] * 0.43116032719836, p_peak[i]);
 		}
 		return 1;
 	}
-
 }
 
-
-void process_adc_fft(FFT_main_struct *FFT_struct,uint16_t *gADCSamples)
+void process_adc_fft(FFT_main_struct *FFT_struct, uint16_t *gADCSamples)
 {
 
-	uint8_t signal_type = 0;
-	uint16_t n_peak[NUM_PEAKS] = {0};
-	float v_peak[NUM_PEAKS] = {0};
-	float f_peak[NUM_PEAKS] = {0};
-	float p_peak[NUM_PEAKS] = {0};
-    prepare_fft_input(FFT_struct,gADCSamples);   // å°† uint16_t è½¬æ¢ä¸ºå¤æ•° float32_t
-    perform_fft(FFT_struct);         // æ‰§è¡Œ FFT å˜æ¢
-    print_fft_result(FFT_struct);    // è¾“å‡ºæœ€å¤§å¹…å€¼é¢‘ç‡
-	signal_type = select_max(FFT_struct,n_peak, v_peak, f_peak, p_peak);
-//	HMI_data_Parameter->page_1_Frequency1 = f_peak[0];
-//	HMI_data_Parameter->page_1_Voltage1 = v_peak[0];
-//	HMI_data_Parameter->page_1_Frequency3 = f_peak[1];
-//	HMI_data_Parameter->page_1_Voltage3 = v_peak[1];
-//	HMI_data_Parameter->page_1_Frequency5 = f_peak[2];
-//	HMI_data_Parameter->page_1_Voltage5 = v_peak[2];
-//	HMI_data_Parameter->page_1_Frequency7 = f_peak[3];
-//	HMI_data_Parameter->page_1_Voltage7 = v_peak[3];
-//	HMI_data_Parameter->page_2_Frequency1 = f_peak[4];
-//	HMI_data_Parameter->page_2_Voltage1 = v_peak[4];
-//	switch (signal_type)
-//	{
-//	case 3:
-//		HMI_data_Parameter->waveform = (uint8_t *)"æ–¹æ³¢";
-//		break;
-//	case 2:
-//		HMI_data_Parameter->waveform = (uint8_t *)"ä¸‰è§’æ³¢";
-//		break;
-//	case 1:
-//		HMI_data_Parameter->waveform = (uint8_t *)"æ­£å¼¦æ³¢";
-//		break;
-//	}
+	//	uint8_t signal_type = 0;
+	//	uint16_t n_peak[NUM_PEAKS] = {0};
+	//	float v_peak[NUM_PEAKS] = {0};
+	//	float f_peak[NUM_PEAKS] = {0};
+	//	float p_peak[NUM_PEAKS] = {0};
+	//	prepare_fft_input(FFT_struct, gADCSamples); // ½« uint16_t ×ª»»Îª¸´Êı float32_t
+	//	perform_fft(FFT_struct);					// Ö´ĞĞ FFT ±ä»»
+	//	print_fft_result(FFT_struct);				// Êä³ö×î´ó·ùÖµÆµÂÊ
+	//	signal_type = select_max(FFT_struct, n_peak, v_peak, f_peak, p_peak);
+	//	HMI_data_Parameter->page_1_Frequency1 = f_peak[0];
+	//	HMI_data_Parameter->page_1_Voltage1 = v_peak[0];
+	//	HMI_data_Parameter->page_1_Frequency3 = f_peak[1];
+	//	HMI_data_Parameter->page_1_Voltage3 = v_peak[1];
+	//	HMI_data_Parameter->page_1_Frequency5 = f_peak[2];
+	//	HMI_data_Parameter->page_1_Voltage5 = v_peak[2];
+	//	HMI_data_Parameter->page_1_Frequency7 = f_peak[3];
+	//	HMI_data_Parameter->page_1_Voltage7 = v_peak[3];
+	//	HMI_data_Parameter->page_2_Frequency1 = f_peak[4];
+	//	HMI_data_Parameter->page_2_Voltage1 = v_peak[4];
+	//	switch (signal_type)
+	//	{
+	//	case 3:
+	//		HMI_data_Parameter->waveform = (uint8_t *)"·½²¨";
+	//		break;
+	//	case 2:
+	//		HMI_data_Parameter->waveform = (uint8_t *)"Èı½Ç²¨";
+	//		break;
+	//	case 1:
+	//		HMI_data_Parameter->waveform = (uint8_t *)"ÕıÏÒ²¨";
+	//		break;
+	//	}
 }
+
+float32_t freq_response[2 * FFT_SIZE];
+extern float32_t freq_test_result[2][150];
+
+float32_t PP_test(FFT_main_struct *FFT_struct, uint16_t *gADCSamples, uint32_t freq, float32_t *PP, float32_t *ph)
+{
+
+	prepare_fft_input(FFT_struct, gADCSamples);
+	arm_cfft_instance_f32 *S = (arm_cfft_instance_f32 *)&arm_cfft_sR_f32_len4096;
+	arm_cfft_f32(S, fft_input, 0, 1); // ifftFlag = 0, doBitReverse = 1
+
+	uint32_t bin_index = (uint32_t)((freq * FFT_SIZE) / FFT_struct->FFT_FS);
+	if (bin_index >= FFT_SIZE / 2)
+		return 0.0f;
+
+	float32_t real = fft_input[2 * bin_index];
+	float32_t imag = fft_input[2 * bin_index + 1];
+
+	float32_t magnitude = sqrtf(real * real + imag * imag);
+
+	*PP = (magnitude / (float32_t)FFT_SIZE) * (FFT_struct->adc_Vpp / ((1 << FFT_struct->adc_bits))) * 4 * 1.9227682f;
+	*ph = atan2f(imag, real);
+
+	return 1;
+}
+
+void out_put_calculate(FFT_main_struct *FFT_struct, float32_t *freq_axis, uint16_t *gADCSamples, float32_t *output_signal)
+{
+
+	prepare_fft_input_whitoutwindow(FFT_struct, gADCSamples);
+	arm_cfft_instance_f32 *S = (arm_cfft_instance_f32 *)&arm_cfft_sR_f32_len4096;
+
+	// 3. ÕıÏò FFT
+	arm_cfft_f32(S, fft_input, 0, 1); // (ÊµÀı, Êı¾İ, ifft_flag=0, bit_reverse=1)
+
+	// Step 3: ²åÖµÆµÂÊÏìÓ¦£¨¸´Êı H(f)£©µ½ FFT Æµµã
+	for (int i = 0; i < FFT_SIZE; i++)
+	{
+		// ¼ÆËã¶ÔÓ¦ÆµÂÊ£¬¿¼ÂÇ¸ºÆµÂÊÇø¼ä
+		float freq = 0.0f;
+		if (i <= FFT_SIZE / 2) {
+			freq = i * FFT_struct->FFT_FS / FFT_SIZE;  // ÕıÆµÂÊ 0 ~ Fs/2
+		} else {
+			freq = (i - FFT_SIZE) * FFT_struct->FFT_FS / FFT_SIZE;  // ¸ºÆµÂÊ
+		}
+
+		float H_real = 0.0f, H_imag = 0.0f;
+
+		// ÏßĞÔ²åÖµ£¨Õı¸ºÆµÂÊ¶¼²åÖµ£©
+		for (int j = 0; j < 150 - 1; j++)
+		{
+			float f1 = freq_axis[j];
+			float f2 = freq_axis[j + 1];
+			if (freq >= f1 && freq <= f2)
+			{
+				float ratio = (freq - f1) / (f2 - f1);
+				float mag = freq_test_result[0][j] * (1 - ratio) + freq_test_result[0][j + 1] * ratio;
+				float phase1 = freq_test_result[1][j];
+				float phase2 = freq_test_result[1][j + 1];
+				float phase = phase1 * (1 - ratio) + phase2 * ratio;
+				H_real = mag * cosf(phase);
+				H_imag = mag * sinf(phase);
+				break;
+			}
+		}
+
+		freq_response[2 * i] = H_imag;
+		freq_response[2 * i + 1] = -H_real;
+	}
+	for (int i = FFT_SIZE / 2 + 1; i < FFT_SIZE; i++) {
+		freq_response[2*i] =  freq_response[2*(FFT_SIZE - i)];       // Êµ²¿È¡¹²éî¶Ô³Æ
+		freq_response[2*i+1] = -freq_response[2*(FFT_SIZE - i) + 1]; // Ğé²¿È¡¸º
+	}
+
+
+	// 4. ÆµÂÊÏìÓ¦³Ë·¨
+	for (int i = 0; i < FFT_SIZE; i++)
+	{
+		float64_t real_x = fft_input[2 * i];
+		float64_t imag_x = fft_input[2 * i + 1];
+		float64_t real_h = freq_response[2 * i];
+		float64_t imag_h = freq_response[2 * i + 1];
+
+		// ¸´Êı³Ë·¨£ºY = X * H
+		fft_output[2 * i] = (real_x * real_h) - (imag_x * imag_h);
+		fft_output[2 * i + 1] = real_x * imag_h + imag_x * real_h;
+	}
+
+	// 5. IFFT
+	arm_cfft_f32(S, fft_output, 1, 1); // ifft_flag = 1
+
+	// 6. ÌáÈ¡Êµ²¿×÷ÎªÊä³ö
+	for (int i = 0; i < FFT_SIZE; i++)
+	{
+		output_signal[i] = fft_output[2 * i]; // ½öÈ¡Êµ²¿
+	}
+}
+
 #endif
-
-
-
-
-
-

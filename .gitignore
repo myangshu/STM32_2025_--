@@ -40,3 +40,5 @@ Drivers/
 # 忽略生成的文件夹
 build/
 STM32F4xx_HAL_Driver/
+CMSIS copy/
+

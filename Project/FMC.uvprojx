@@ -314,7 +314,7 @@
           </ArmAdsMisc>
           <Cads>
             <interw>1</interw>
-            <Optim>2</Optim>
+            <Optim>1</Optim>
             <oTime>0</oTime>
             <SplitLS>0</SplitLS>
             <OneElfS>1</OneElfS>
@@ -330,7 +330,7 @@
             <uGnu>1</uGnu>
             <useXO>0</useXO>
             <v6Lang>3</v6Lang>
-            <v6LangP>5</v6LangP>
+            <v6LangP>3</v6LangP>
             <vShortEn>1</vShortEn>
             <vShortWch>1</vShortWch>
             <v6Lto>0</v6Lto>
@@ -338,9 +338,9 @@
             <v6Rtti>0</v6Rtti>
             <VariousControls>
               <MiscControls></MiscControls>
-              <Define>USE_HAL_DRIVER,STM32F429xx</Define>
+              <Define>USE_HAL_DRIVER,STM32F429xx,ARM_MATH_CM4</Define>
               <Undefine></Undefine>
-              <IncludePath>..\CMSIS\CoreSupport;..\CMSIS\DeviceSupport;..\Project;..\STM32F4xx_HAL_Driver\Inc;..\User;..\MY_app;..\MATH</IncludePath>
+              <IncludePath>..\CMSIS copy\Device\ST\STM32F4xx\Include;..\CMSIS copy\Include;..\CMSIS copy\DSP\Include;..\Project;..\STM32F4xx_HAL_Driver\Inc;..\User;..\MY_app;..\MATH</IncludePath>
             </VariousControls>
           </Cads>
           <Aads>
@@ -420,19 +420,9 @@
               <FilePath>..\User\key.c</FilePath>
             </File>
             <File>
-              <FileName>lcd.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\User\lcd.c</FilePath>
-            </File>
-            <File>
               <FileName>led.c</FileName>
               <FileType>1</FileType>
               <FilePath>..\User\led.c</FilePath>
-            </File>
-            <File>
-              <FileName>ltdc.c</FileName>
-              <FileType>1</FileType>
-              <FilePath>..\User\ltdc.c</FilePath>
             </File>
             <File>
               <FileName>sdram.c</FileName>
@@ -594,6 +584,16 @@
               <FileType>5</FileType>
               <FilePath>..\MY_app\FMC_driver.h</FilePath>
             </File>
+            <File>
+              <FileName>freq_test.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\MY_app\freq_test.c</FilePath>
+            </File>
+            <File>
+              <FileName>freq_test.h</FileName>
+              <FileType>5</FileType>
+              <FilePath>..\MY_app\freq_test.h</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>
@@ -614,10 +614,12 @@
               <FileType>5</FileType>
               <FilePath>..\MATH\FFT.h</FilePath>
             </File>
+            <File>
+              <FileName>arm_cortexM4lf_math.lib</FileName>
+              <FileType>4</FileType>
+              <FilePath>..\CMSIS copy\Lib\ARM\arm_cortexM4lf_math.lib</FilePath>
+            </File>
           </Files>
-        </Group>
-        <Group>
-          <GroupName>::CMSIS</GroupName>
         </Group>
       </Groups>
     </Target>
@@ -625,20 +627,7 @@
 
   <RTE>
     <apis/>
-    <components>
-      <component Cclass="CMSIS" Cgroup="CORE" Cvendor="ARM" Cversion="6.1.1" condition="ARMv6_7_8-M Device">
-        <package name="CMSIS" schemaVersion="1.7.40" url="https://www.keil.com/pack/" vendor="ARM" version="6.2.0"/>
-        <targetInfos>
-          <targetInfo name="FMC"/>
-        </targetInfos>
-      </component>
-      <component Cclass="CMSIS" Cgroup="DSP" Cvariant="Source" Cvendor="ARM" Cversion="1.16.2" condition="CMSISCORE">
-        <package name="CMSIS-DSP" schemaVersion="1.7.27" url="https://www.keil.com/pack/" vendor="ARM" version="1.16.2"/>
-        <targetInfos>
-          <targetInfo name="FMC"/>
-        </targetInfos>
-      </component>
-    </components>
+    <components/>
     <files/>
   </RTE>
 

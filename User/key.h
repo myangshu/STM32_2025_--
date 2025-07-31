@@ -15,6 +15,8 @@
 #ifndef _KEY_H
 #define _KEY_H
 #include "stm32f429_winner.h"
+#include "FMC_driver.h"
+
 //-----------------------------------------------------------------
 // BUTTONÒý½Å¶¨Òå
 //-----------------------------------------------------------------
@@ -25,6 +27,8 @@ typedef enum
 	BUTTON_KEY3 = 2,
 	BUTTON_KEY4 = 3
 }Button_TypeDef;
+
+extern __IO uint8_t AD_ready;
 
 #define BUTTONn                                4
 

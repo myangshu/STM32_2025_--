@@ -1,12 +1,12 @@
 #ifndef __BSP_FFT__
 #define __BSP_FFT__
-#include "main.h"
-#include "arm_math.h"
 
+#include "arm_math.h" 
+#include "arm_const_structs.h"
 #include <math.h>
 #include <stdio.h>
 //SIZE宏定义控制功能启用
-#define FFT_SIZE (1024)
+#define FFT_SIZE (4096)
 // #define DFT_SIZE (1000)
 
 typedef enum window_type{
@@ -40,4 +40,7 @@ void compute_dft(float32_t *input, float32_t *mag_out);
 int process_dft_phase(FFT_main_struct *FFT_struct,uint16_t *DTF_input_adc);
 float compute_dft_single_freq(FFT_main_struct *FFT_struct, int f_target);
 int process_dft(FFT_main_struct *FFT_struct,uint16_t *DTF_input_adc);
+
+float32_t PP_test(FFT_main_struct *FFT_struct,uint16_t *gADCSamples,uint32_t freq,float32_t *PP,float32_t *ph);
+void out_put_calculate(FFT_main_struct *FFT_struct,float32_t *freq_axis, uint16_t *gADCSamples, float32_t *output_signal);
 #endif

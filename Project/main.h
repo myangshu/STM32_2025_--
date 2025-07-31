@@ -52,15 +52,14 @@
 #include "led.h"
 #include "key.h"
 #include "fmc.h"
-#include "lcd.h"
 #include "sdram.h"
 #include "string.h"
 #include <stdint.h>
 #include <stdint.h>
 #include <math.h>
 #include "FMC_driver.h"
-
-
+#include "freq_test.h"
+#include "FFT.h"
 
 
 #endif /* __MAIN_H */

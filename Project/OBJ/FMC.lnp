@@ -9,6 +9,8 @@
 ".\obj\sdram.o"
 ".\obj\stm32f429_winner.o"
 ".\obj\usart.o"
+".\obj\ad9833.o"
+".\obj\timer.o"
 ".\obj\stm32f4xx_hal.o"
 ".\obj\stm32f4xx_hal_cortex.o"
 ".\obj\stm32f4xx_hal_gpio.o"

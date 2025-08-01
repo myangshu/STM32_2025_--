@@ -60,7 +60,8 @@
 #include "FMC_driver.h"
 #include "freq_test.h"
 #include "FFT.h"
-
+#include "AD9833.h"
+#include "timer.h"
 
 #endif /* __MAIN_H */
 

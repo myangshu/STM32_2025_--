@@ -75,49 +75,52 @@ uint16_t calculate_dds_phase_offset(double phase_deg)
 /* 初始化所有波形表（只需调用一次） */
 void init_wave_tables(double amplitude_ratio)
 {
-    if (amplitude_ratio < 0.0) amplitude_ratio = 0.0;
-    if (amplitude_ratio > 1.0) amplitude_ratio = 1.0;
+	if (amplitude_ratio < 0.0)
+		amplitude_ratio = 0.0;
+	if (amplitude_ratio > 1.0)
+		amplitude_ratio = 1.0;
 
-    double offset = (MAX_AMPLITUDE - 1) / 2.0; // 8191.5
-    double amplitude = offset * amplitude_ratio; // 振幅缩放
+	double offset = (MAX_AMPLITUDE - 1) / 2.0;	 // 8191.5
+	double amplitude = offset * amplitude_ratio; // 振幅缩放
 
-    for (int i = 0; i < POINTS; i++)
-    {
-        double t = (double)i / POINTS;
+	for (int i = 0; i < POINTS; i++)
+	{
+		double t = (double)i / POINTS;
 
-        // 1. 正弦波
-        double sine = sin(2 * PI * t); // [-1, 1]
-        wave_table[SINE][i] = (uint16_t)(sine * amplitude + offset + 0.5);
+		// 1. 正弦波
+		double sine = sin(2 * PI * t); // [-1, 1]
+		wave_table[SINE][i] = (uint16_t)(sine * amplitude + offset + 0.5);
 
-        // 2. 方波
-        wave_table[SQUARE][i] = (sine >= 0) ? (uint16_t)(offset + amplitude + 0.5) : (uint16_t)(offset - amplitude + 0.5);
+		// 2. 方波
+		wave_table[SQUARE][i] = (sine >= 0) ? (uint16_t)(offset + amplitude + 0.5) : (uint16_t)(offset - amplitude + 0.5);
 
-        // 3. 三角波
-        double triangle = 2.0 * fabs(2.0 * (t - floor(t + 0.5))) - 1.0;
-        wave_table[TRIANGLE][i] = (uint16_t)(triangle * amplitude + offset + 0.5);
+		// 3. 三角波
+		double triangle = 2.0 * fabs(2.0 * (t - floor(t + 0.5))) - 1.0;
+		wave_table[TRIANGLE][i] = (uint16_t)(triangle * amplitude + offset + 0.5);
 
-        // 4. 锯齿波
-        double sawtooth = 2.0 * (t - floor(t)) - 1.0;
-        wave_table[SAWTOOTH][i] = (uint16_t)(sawtooth * amplitude + offset + 0.5);
-    }
+		// 4. 锯齿波
+		double sawtooth = 2.0 * (t - floor(t)) - 1.0;
+		wave_table[SAWTOOTH][i] = (uint16_t)(sawtooth * amplitude + offset + 0.5);
+	}
 }
-
 
 void init_wave_tables_sin(double amplitude_ratio)
 {
-    if (amplitude_ratio < 0.0) amplitude_ratio = 0.0;
-    if (amplitude_ratio > 1.0) amplitude_ratio = 1.0;
+	if (amplitude_ratio < 0.0)
+		amplitude_ratio = 0.0;
+	if (amplitude_ratio > 1.0)
+		amplitude_ratio = 1.0;
 
-    double offset = (MAX_AMPLITUDE - 1) / 2.0; // 8191.5
-    double amplitude = offset * amplitude_ratio; // 振幅缩放
+	double offset = (MAX_AMPLITUDE - 1) / 2.0;	 // 8191.5
+	double amplitude = offset * amplitude_ratio; // 振幅缩放
 
-    for (int i = 0; i < POINTS; i++)
-    {
-        double t = (double)i / POINTS;
-        // 1. 正弦波
-        double sine = sin(2 * PI * t); // [-1, 1]
-        wave_table[SINE][i] = (uint16_t)(sine * amplitude + offset + 0.5);
-    }
+	for (int i = 0; i < POINTS; i++)
+	{
+		double t = (double)i / POINTS;
+		// 1. 正弦波
+		double sine = sin(2 * PI * t); // [-1, 1]
+		wave_table[SINE][i] = (uint16_t)(sine * amplitude + offset + 0.5);
+	}
 }
 
 /* 获取波形值函数（高效查表）
@@ -142,6 +145,28 @@ void send_SW_data(WaveformType type)
 	for (i = 0; i < 4096; i++) // 发送数据给FPGA
 	{
 		*(vu16 *)reg_addr(i) = get_wave_value(i, type);
+	}
+	*(vu16 *)reg_addr(60000) = 0;
+
+	// *(vu16 *)reg_addr(0) = 0;
+	// *(vu16 *)reg_addr(4) = DDS_1_freq >> 16;
+	// *(vu16 *)reg_addr(5) = DDS_1_freq;
+	// *(vu16 *)reg_addr(6) = DDS_1_phase;
+	// *(vu16 *)reg_addr(60000) = 0;
+}
+
+void send_CW_data(uint16_t *data)
+{
+	// uint32_t DDS_1_freq = 0;
+	// uint16_t DDS_1_phase = 0;
+	u16 i = 0;
+	// DDS_1_freq = calculate_dds_fcw(SW_Freq, DDS_FS, DDS_PHASE_WIDTHE); // Sw
+	// DDS_1_phase = calculate_dds_phase_offset(SW_Phase);
+	*(vu16 *)reg_addr(0) = 1;
+	*(vu16 *)reg_addr(1) = 4096;
+	for (i = 0; i < 4096; i++) // 发送数据给FPGA
+	{
+		*(vu16 *)reg_addr(i) = data[i];
 	}
 	*(vu16 *)reg_addr(60000) = 0;
 
@@ -178,29 +203,30 @@ void send_Freq2_data(double SW_Freq, double SW_Phase)
 	*(vu16 *)reg_addr(60000) = 0;
 }
 
-void send_CW_data(double CW_Freq, double CW_Phase, WaveformType type)
-{
-	uint32_t DDS_2_freq = 0;
-	uint16_t DDS_2_phase = 0;
-	u16 i = 0;
-	DDS_2_freq = calculate_dds_fcw(CW_Freq, DDS_FS, DDS_PHASE_WIDTHE); // Sw
-	DDS_2_phase = calculate_dds_phase_offset(CW_Phase);
-	*(vu16 *)reg_addr(0) = 2;
-	*(vu16 *)reg_addr(1) = 4096;
-	for (i = 0; i < 4096; i++) // 发送数据给FPGA
-	{
-		*(vu16 *)reg_addr(i) = get_wave_value(i, type);
-	}
-	*(vu16 *)reg_addr(60000) = 0;
-	*(vu16 *)reg_addr(0) = 0;
-	*(vu16 *)reg_addr(7) = DDS_2_freq >> 16;
-	*(vu16 *)reg_addr(8) = DDS_2_freq;
-	*(vu16 *)reg_addr(9) = DDS_2_phase;
-	*(vu16 *)reg_addr(60000) = 0;
-}
+// void send_CW_data(double CW_Freq, double CW_Phase, WaveformType type)
+//{
+//	uint32_t DDS_2_freq = 0;
+//	uint16_t DDS_2_phase = 0;
+//	u16 i = 0;
+//	DDS_2_freq = calculate_dds_fcw(CW_Freq, DDS_FS, DDS_PHASE_WIDTHE); // Sw
+//	DDS_2_phase = calculate_dds_phase_offset(CW_Phase);
+//	*(vu16 *)reg_addr(0) = 2;
+//	*(vu16 *)reg_addr(1) = 4096;
+//	for (i = 0; i < 4096; i++) // 发送数据给FPGA
+//	{
+//		*(vu16 *)reg_addr(i) = get_wave_value(i, type);
+//	}
+//	*(vu16 *)reg_addr(60000) = 0;
+//	*(vu16 *)reg_addr(0) = 0;
+//	*(vu16 *)reg_addr(7) = DDS_2_freq >> 16;
+//	*(vu16 *)reg_addr(8) = DDS_2_freq;
+//	*(vu16 *)reg_addr(9) = DDS_2_phase;
+//	*(vu16 *)reg_addr(60000) = 0;
+// }
 
 void AD_get_vel()
 {
+	uint16_t i = 0;
 	uint16_t Flag = 0;
 	uint16_t value = 0;
 	*(vu16 *)reg_addr(0) = 0;
@@ -212,35 +238,32 @@ void AD_get_vel()
 		value = *(vu16 *)reg_addr(18);
 		*(vu16 *)reg_addr(60000) = 0;
 		if (value == 0x5555)
+
 		{
 			Flag = 1;
 		}
 	}
-	if (Flag == 1)
+	*(vu16 *)reg_addr(0) = 6;
+	for (i = 0; i < 4096; i++)
 	{
-		Flag = 0;
-		*(vu16 *)reg_addr(0) = 6;
-		for (uint16_t i = 0; i < 4096; i++)
-		{
-			adc_buffer_a[i] = *(vu16 *)reg_addr(i);
-		}
-		*(vu16 *)reg_addr(60000) = 0;
+		adc_buffer_a[i] = *(vu16 *)reg_addr(i);
 	}
+	*(vu16 *)reg_addr(60000) = 0;
+	while (Flag == 0)
+	{
+		*(vu16 *)reg_addr(0) = 6;
+		value = *(vu16 *)reg_addr(18);
+		*(vu16 *)reg_addr(60000) = 0;
+		if (value == 0x5555)
 
-	// while (Flag == 0)
-	// {
-	// 	*(vu16 *)reg_addr(0) = 6;
-	// 	value = *(vu16 *)reg_addr(18);
-	// 	*(vu16 *)reg_addr(60000) = 0;
-	// 	if (value == 0x5555)
-	// 	{
-	// 		Flag = 1;
-	// 	}
-	// }
-	// *(vu16 *)reg_addr(0) = 7;
-	// for (uint16_t i = 0; i < 4096; i++)
-	// {
-	// 	adc_buffer_b[i] = *(vu16 *)reg_addr(i);
-	// }
-	// *(vu16 *)reg_addr(60000) = 0;
+		{
+			Flag = 1;
+		}
+	}
+	*(vu16 *)reg_addr(0) = 7;
+	for (i = 0; i < 4096; i++)
+	{
+		adc_buffer_b[i] = *(vu16 *)reg_addr(i);
+	}
+	*(vu16 *)reg_addr(60000) = 0;
 }

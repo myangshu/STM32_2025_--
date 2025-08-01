@@ -48,6 +48,10 @@
 /* Exported constants --------------------------------------------------------*/
 /* Exported macro ------------------------------------------------------------*/
 /* Exported functions ------------------------------------------------------- */
+#include "stm32f4xx_hal_uart.h"
+#include "usart.h"
+#include "stm32f4xx_hal_usart.h"
+
 
 void NMI_Handler(void);
 void HardFault_Handler(void);

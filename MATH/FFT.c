@@ -4,9 +4,10 @@
 
 #define NUM_PEAKS 5
 
-float32_t fft_input[2 * FFT_SIZE]; // 实部和虚部交替
-float32_t fft_output[2 * FFT_SIZE];	   // 幅值谱
-float32_t samp[FFT_SIZE] = {1};
+float32_t fft_input[2 * FFT_SIZE] __attribute__((section(".SDRAM")));  // 实部和虚部交替
+float32_t fft_input2[2 * FFT_SIZE] __attribute__((section(".SDRAM"))); // 实部和虚部交替
+float32_t fft_output[2 * FFT_SIZE] __attribute__((section(".SDRAM"))); // 幅值谱
+float32_t samp[FFT_SIZE] __attribute__((section(".SDRAM")));
 #else
 extern float32_t DFT_input[2 * DFT_SIZE];
 extern float32_t mag_out[DFT_SIZE / 2];
@@ -102,6 +103,17 @@ void prepare_fft_input(FFT_main_struct *FFT_struct, uint16_t *gADCSamples)
 		fft_input[2 * i + 1] = 0.0f;
 	}
 }
+
+void prepare_fft_input2(FFT_main_struct *FFT_struct, uint16_t *gADCSamples)
+{
+	for (uint32_t i = 0; i < FFT_SIZE; i++)
+	{
+		// 实部为 ADC 值转换为浮点（可选择减去平均值去直流偏移）dc_component
+		fft_input2[2 * i] = ((float32_t)(gADCSamples[i]) - FFT_struct->dc_component) * samp[i];
+		fft_input2[2 * i + 1] = 0.0f;
+	}
+}
+
 void prepare_fft_input_whitoutwindow(FFT_main_struct *FFT_struct, uint16_t *gADCSamples)
 {
 	for (uint32_t i = 0; i < FFT_SIZE; i++)
@@ -111,8 +123,6 @@ void prepare_fft_input_whitoutwindow(FFT_main_struct *FFT_struct, uint16_t *gADC
 		fft_input[2 * i + 1] = 0.0f;
 	}
 }
-
-
 
 void perform_fft(FFT_main_struct *FFT_struct)
 {
@@ -278,34 +288,80 @@ void process_adc_fft(FFT_main_struct *FFT_struct, uint16_t *gADCSamples)
 }
 
 float32_t freq_response[2 * FFT_SIZE];
-extern float32_t freq_test_result[2][150];
 
-float32_t PP_test(FFT_main_struct *FFT_struct, uint16_t *gADCSamples, uint32_t freq, float32_t *PP, float32_t *ph)
+float32_t PP_test(FFT_main_struct *FFT_struct,
+				  uint16_t *gADCSamples,
+				  uint16_t *gADCSamples2,
+				  uint32_t freq,
+				  float32_t *PP,
+				  float32_t *ph,
+				  uint32_t FS)
 {
-
 	prepare_fft_input(FFT_struct, gADCSamples);
+	prepare_fft_input2(FFT_struct, gADCSamples2);
+
 	arm_cfft_instance_f32 *S = (arm_cfft_instance_f32 *)&arm_cfft_sR_f32_len4096;
 	arm_cfft_f32(S, fft_input, 0, 1); // ifftFlag = 0, doBitReverse = 1
+	arm_cfft_f32(S, fft_input2, 0, 1);
 
-	uint32_t bin_index = (uint32_t)((freq * FFT_SIZE) / FFT_struct->FFT_FS);
+	uint32_t bin_index = (uint32_t)(((uint64_t)freq * FFT_SIZE) / FS);
 	if (bin_index >= FFT_SIZE / 2)
 		return 0.0f;
 
 	float32_t real = fft_input[2 * bin_index];
 	float32_t imag = fft_input[2 * bin_index + 1];
+	float32_t real2 = fft_input2[2 * bin_index];
+	float32_t imag2 = fft_input2[2 * bin_index + 1];
 
 	float32_t magnitude = sqrtf(real * real + imag * imag);
 
 	*PP = (magnitude / (float32_t)FFT_SIZE) * (FFT_struct->adc_Vpp / ((1 << FFT_struct->adc_bits))) * 4 * 1.9227682f;
-	*ph = atan2f(imag, real);
+
+	float32_t phase = atan2f(imag, real) - atan2f(imag2, real2);
+	if (phase > PI)
+	{
+		phase -= 2.0f * PI;
+	}
+	else if (phase < -PI)
+	{
+		phase += 2.0f * PI;
+	}
+	*ph = phase;
 
 	return 1;
 }
-
-void out_put_calculate(FFT_main_struct *FFT_struct, float32_t *freq_axis, uint16_t *gADCSamples, float32_t *output_signal)
+/**
+ * @brief  对ADC信号进行频域滤波并输出时域波形。
+ *
+ * @details 通过FFT将信号转换到频域，与插值后的频率响应相乘，
+ *          再通过IFFT转换回时域，最终输出处理后的信号。
+ *
+ * @param  FFT_struct      [in]  FFT结构体指针 (当前未使用)。
+ * @param  freq_axis       [in]  频率响应的频率轴数组。
+ * @param  gADCSamples     [in]  输入的ADC采样数据。
+ * @param  output_signal   [out] 处理后的输出信号。
+ * @param  freq_test_result[in]  系统的频率响应数据。
+ * @param  freq_num        [in]  ADC采样频率。
+ *
+ * @note
+ * - 依赖全局数组 fft_input, fft_output, freq_response。
+ * - 输出信号进行了偏移和缩放以适配DAC范围。
+ */
+void out_put_calculate(FFT_main_struct *FFT_struct,
+					   float32_t *freq_axis,
+					   float32_t *gADCSamples,
+					   uint16_t *output_signal,
+					   float32_t freq_test_result[][FREQ_POINT_COUNT],
+					   float32_t freq_num)
 {
 
-	prepare_fft_input_whitoutwindow(FFT_struct, gADCSamples);
+	// prepare_fft_input_whitoutwindow(FFT_struct, gADCSamples);
+	for (uint16_t i = 0; i < FFT_SIZE; i++)
+	{
+		fft_input[2 * i] = (float32_t)gADCSamples[i];
+		fft_input[2 * i + 1] = 0.0f;
+	}
+	
 	arm_cfft_instance_f32 *S = (arm_cfft_instance_f32 *)&arm_cfft_sR_f32_len4096;
 
 	// 3. 正向 FFT
@@ -316,16 +372,19 @@ void out_put_calculate(FFT_main_struct *FFT_struct, float32_t *freq_axis, uint16
 	{
 		// 计算对应频率，考虑负频率区间
 		float freq = 0.0f;
-		if (i <= FFT_SIZE / 2) {
-			freq = i * FFT_struct->FFT_FS / FFT_SIZE;  // 正频率 0 ~ Fs/2
-		} else {
-			freq = (i - FFT_SIZE) * FFT_struct->FFT_FS / FFT_SIZE;  // 负频率
+		if (i <= FFT_SIZE / 2)
+		{
+			freq = i * freq_num / FFT_SIZE; // 正频率 0 ~ Fs/2
+		}
+		else
+		{
+			freq = (i - FFT_SIZE) * freq_num / FFT_SIZE; // 负频率
 		}
 
 		float H_real = 0.0f, H_imag = 0.0f;
 
 		// 线性插值（正负频率都插值）
-		for (int j = 0; j < 150 - 1; j++)
+		for (int j = 0; j < FREQ_POINT_COUNT - 1; j++)
 		{
 			float f1 = freq_axis[j];
 			float f2 = freq_axis[j + 1];
@@ -342,14 +401,16 @@ void out_put_calculate(FFT_main_struct *FFT_struct, float32_t *freq_axis, uint16
 			}
 		}
 
-		freq_response[2 * i] = H_imag;
-		freq_response[2 * i + 1] = -H_real;
+		//		freq_response[2 * i] = H_imag;
+		//		freq_response[2 * i + 1] = -H_real;
+		freq_response[2 * i] = H_real;
+		freq_response[2 * i + 1] = H_imag;
 	}
-	for (int i = FFT_SIZE / 2 + 1; i < FFT_SIZE; i++) {
-		freq_response[2*i] =  freq_response[2*(FFT_SIZE - i)];       // 实部取共轭对称
-		freq_response[2*i+1] = -freq_response[2*(FFT_SIZE - i) + 1]; // 虚部取负
+	for (int i = FFT_SIZE / 2 + 1; i < FFT_SIZE; i++)
+	{
+		freq_response[2 * i] = freq_response[2 * (FFT_SIZE - i)];		   // 实部取共轭对称
+		freq_response[2 * i + 1] = -freq_response[2 * (FFT_SIZE - i) + 1]; // 虚部取负
 	}
-
 
 	// 4. 频率响应乘法
 	for (int i = 0; i < FFT_SIZE; i++)
@@ -367,10 +428,11 @@ void out_put_calculate(FFT_main_struct *FFT_struct, float32_t *freq_axis, uint16
 	// 5. IFFT
 	arm_cfft_f32(S, fft_output, 1, 1); // ifft_flag = 1
 
+	float32_t size = 0.5f;
 	// 6. 提取实部作为输出
 	for (int i = 0; i < FFT_SIZE; i++)
 	{
-		output_signal[i] = fft_output[2 * i]; // 仅取实部
+		output_signal[i] = (uint16_t)((fft_output[2 * i] + 2048) * size); // 仅取实部
 	}
 }
 

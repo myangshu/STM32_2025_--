@@ -6,7 +6,9 @@
 #include <math.h>
 #include "string.h"
 #include "fmc.h"
+#ifndef PI
 #define PI 3.14159265358979323846
+#endif
 #define POINTS 4096			// 一个周期的采样点数
 #define MAX_AMPLITUDE 16383 // 14位最大值 (2^14 - 1)
 
@@ -36,7 +38,7 @@ uint16_t get_wave_value(uint32_t index, WaveformType type);
 void send_SW_data(WaveformType type);
 void send_Freq1_data(double SW_Freq, double SW_Phase);
 void send_Freq2_data(double SW_Freq, double SW_Phase);
-void send_CW_data(double CW_Freq, double CW_Phase, WaveformType type);
+void send_CW_data(uint16_t* data);
 void AD_get_vel(void);
 
 #endif

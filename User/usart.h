@@ -15,6 +15,13 @@
 #ifndef _USART_H
 #define _USART_H
 #include "stm32f429_winner.h"
+#include "stm32f4xx_hal.h"
+#include "stm32f4xx_hal_uart.h"
+#include "stm32f4xx_hal_gpio.h"
+#include "usart.h"
+#include "delay.h"
+#include "string.h"
+#include "freq_test.h"
 //-----------------------------------------------------------------
 // 宏定义和变量声明
 //-----------------------------------------------------------------
@@ -51,6 +58,7 @@ extern u8 aRxBuffer[RXBUFFERSIZE];			 // HAL库USART接收Buffer
 //-----------------------------------------------------------------
 extern void uart_init(u32 bound);
 extern void USART1_Puts_NUM(char *str, u16 N);
+void process_received_data(uint16_t data_len);
 //-----------------------------------------------------------------
 #endif
 //-----------------------------------------------------------------

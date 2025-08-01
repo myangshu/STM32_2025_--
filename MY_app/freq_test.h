@@ -21,11 +21,11 @@ typedef enum filter_type
 	FILTER_TYPE_HIGHPASS,
 	FILTER_ERROR
 } filter_type_t;
-
+#include "timer.h"
 
 extern FFT_main_struct FFT_struct;
 void test_out_init(void);
-void freq_test(void);
+void freq_scan_test(void);
 void passby_output_set(void);
 void output_pp_set(float32_t A_desired);
 float32_t get_dac_amplitude_for_output(float32_t f_target, float32_t A_desired);

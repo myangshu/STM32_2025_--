@@ -1060,21 +1060,22 @@ const float32_t freq_test_result_default[2][FREQ_POINT_COUNT] = {4.9697065353393
 
 float32_t interpolation_buffer[4096] = {};
 
-
 void test_out_init(void)
 {
 	uint16_t i;
 	for (i = 0; i < 4096; i++)
 	{
-	    freq_test_result[0][i] = freq_test_result_default[0][i];
-	    freq_test_result[1][i] = freq_test_result_default[1][i];
+		freq_test_result[0][i] = freq_test_result_default[0][i];
+		freq_test_result[1][i] = freq_test_result_default[1][i];
 	}
 }
 
 // 扫频函数，得到幅频特性，和相频特性
-void freq_test(void)
+void freq_scan_test(void)
 {
+
 	uint32_t i;
+	send_SW_data(SINE); // 通道1输出正弦波
 	AD9833_Set_Phase(AD9833_Out_Sinus, (uint32_t)(10.73742 * 40960), 0, 0);
 	AD9833_Set_Frequency(AD9833_CH2, AD9833_Out_Sinus, (uint32_t)(10.73742 * 40960));
 	for (i = 0; i <= 12; i++) // 81.920khz采样率 20hz分辨率
@@ -1181,7 +1182,7 @@ void freq_test(void)
 }
 
 // 线性插值函数：对ADC采样数据进行插值
-void linear_interpolation(uint16_t *adc_data, int data_size, float *new_data, uint8_t num_points)
+void linear_interpolation(uint16_t *adc_data, uint16_t data_size, float *new_data, uint8_t num_points)
 {
 	int new_index = 0;
 
@@ -1217,7 +1218,7 @@ void Signal_truncation(uint16_t *start_index, uint16_t *segment_length)
 			min = adc_buffer_a[i];
 	}
 	uint16_t middle = ((uint32_t)max + (uint32_t)min) / 2;
-	uint8_t point[20] = {0};
+	uint8_t point[50] = {0};
 	for (i = 0; i < 4092; i++)
 	{
 		if (adc_buffer_a[i] > middle &&
@@ -1275,25 +1276,47 @@ void Signal_truncation(uint16_t *start_index, uint16_t *segment_length)
 			best_period_index = i;
 		}
 	}
-	start_index = point[best_period_index];
-	segment_length = periods[best_period_index];
+	if (point[best_period_index] + 128 > 4096)
+	{
+		*start_index = point[best_period_index - 1];
+	}
+	else
+	{
+		*start_index = point[best_period_index];
+	}
+	if (periods[best_period_index] > 140)
+	{
+		*segment_length = 128;
+	}
+	else
+	{
+		*segment_length = periods[best_period_index];
+	}
 }
 
+float32_t wave_in_freq = 10000;
 // 根据传函推断dac的波形
 void passby_output_set()
 {
-	float32_t freq;
 	uint16_t start_index = 0;
 	uint16_t segment_length = 0;
+	wave_in_freq = freq_count_test();
+	AD9833_Set_Phase(AD9833_Out_Sinus, (uint32_t)(10.73742 * wave_in_freq * 128), 0, 0);
+	AD9833_Set_Frequency(AD9833_CH2, AD9833_Out_Sinus, (uint32_t)(10.73742 * wave_in_freq * 128));
+	delay_ms(1);
 	AD_get_vel();
 
-	Signal_truncation(&start_index,&segment_length);
-	linear_interpolation(&adc_buffer_a[start_index], segment_length, interpolation_buffer, 4096 / segment_length);
-
-	out_put_calculate(&FFT_struct, freq_axis, interpolation_buffer, output_signal, freq_test_result,freq);
+	Signal_truncation(&start_index, &segment_length);
+	printf("start_index:%d,segment_length:%d", start_index, segment_length);
+	linear_interpolation((uint16_t *)&adc_buffer_a[start_index], segment_length, interpolation_buffer, 4096 / segment_length);
+	for (uint16_t i = 0; i < 4096; i++)
+	{
+		interpolation_buffer[i] -= 2000;
+		interpolation_buffer[i] *= 6.5964912;
+	}
+	out_put_calculate(&FFT_struct, freq_axis, interpolation_buffer, output_signal, freq_test_result, wave_in_freq * 4096.0f);
 	send_CW_data(output_signal);
-	send_Freq1_data(600, 0);
-	
+	send_Freq1_data(wave_in_freq, 0);
 }
 
 /**
@@ -1355,7 +1378,7 @@ void dac_amplitude_set(float32_t f_target, float32_t A_desired, uint8_t passby_m
 		printf("无法计算 DAC 输出幅值，频率或响应无效\n");
 	}
 }
-
+extern UART_HandleTypeDef huart2;
 filter_type_t Filter_identification(void)
 {
 	uint32_t i;
@@ -1381,15 +1404,31 @@ filter_type_t Filter_identification(void)
 		{
 			up_position = i + 1;
 		}
+		if (down_position != 0 && up_position != 0)
+		{
+			break;
+		}
 	}
-
+	uint8_t chaar[30];
 	// 带阻
 	if (down_position > 0 && up_position > 0 && down_position < up_position)
 	{
+
 		float32_t f_down = freq_axis[down_position];
 		float32_t f_up = freq_axis[up_position];
 		float32_t f_cutoff = (f_down + f_up) / 2.0f; // 截止频率为上下沿的平均值
-		printf("滤波器截止频率: %.2f Hz\n", f_cutoff);
+		printf("带阻滤波器截止频率: %.2f Hz\n", f_cutoff);
+		sprintf((char *)chaar, "page2.t2.txt=");
+		chaar[13] = 0x22;
+		chaar[14] = 0xb4;
+		chaar[15] = 0xf8;
+		chaar[16] = 0xd7;
+		chaar[17] = 0xe8;
+		chaar[18] = 0x22;
+		chaar[19] = 0xff;
+		chaar[20] = 0xff;
+		chaar[21] = 0xff;
+		HAL_UART_Transmit(&huart2, chaar, 22, 1000);
 		return FILTER_TYPE_BANDSTOP;
 	}
 
@@ -1399,25 +1438,82 @@ filter_type_t Filter_identification(void)
 		float32_t f_down = freq_axis[up_position];
 		float32_t f_up = freq_axis[down_position];
 		float32_t f_cutoff = (f_down + f_up) / 2.0f; // 截止频率为上下沿的平均值
-		printf("滤波器截止频率: %.2f Hz\n", f_cutoff);
+		printf("带通滤波器截止频率: %.2f Hz\n", f_cutoff);
+		sprintf((char *)chaar, "page2.t2.txt=");
+		chaar[13] = 0x22;
+		chaar[14] = 0xb4;
+		chaar[15] = 0xf8;
+		chaar[16] = 0xcd;
+		chaar[17] = 0xa8;
+		chaar[18] = 0x22;
+		chaar[19] = 0xff;
+		chaar[20] = 0xff;
+		chaar[21] = 0xff;
+		HAL_UART_Transmit(&huart2, chaar, 22, 1000);
 		return FILTER_TYPE_BANDPASS;
 	}
 
-	// 低通
+	// 高通
 	if (down_position == 0 && up_position > 0)
 	{
 		float32_t f_up = freq_axis[up_position];
-		printf("低通滤波器截止频率: %.2f Hz\n", f_up);
+		printf("高通滤波器截止频率: %.2f Hz\n", f_up);
+		sprintf((char *)chaar, "page2.t2.txt=");
+		chaar[13] = 0x22;
+		chaar[14] = 0xb8;
+		chaar[15] = 0xdf;
+		chaar[16] = 0xcd;
+		chaar[17] = 0xa8;
+		chaar[18] = 0x22;
+		chaar[19] = 0xff;
+		chaar[20] = 0xff;
+		chaar[21] = 0xff;
+		HAL_UART_Transmit(&huart2, chaar, 22, 1000);
 		return FILTER_TYPE_LOWPASS;
 	}
 
-	// 高通
+	// 低通
 	if (down_position > 0 && up_position == 0)
 	{
 		float32_t f_down = freq_axis[down_position];
-		printf("高通滤波器截止频率: %.2f Hz\n", f_down);
+		printf("低通滤波器截止频率: %.2f Hz\n", f_down);
+		sprintf((char *)chaar, "page2.t2.txt=");
+		chaar[13] = 0x22;
+		chaar[14] = 0xb5;
+		chaar[15] = 0xcd;
+		chaar[16] = 0xcd;
+		chaar[17] = 0xa8;
+		chaar[18] = 0x22;
+		chaar[19] = 0xff;
+		chaar[20] = 0xff;
+		chaar[21] = 0xff;
+		HAL_UART_Transmit(&huart2, chaar, 22, 1000);
 		return FILTER_TYPE_HIGHPASS;
 	}
 
 	return FILTER_ERROR;
 }
+float32_t phase0 = 0;
+float32_t phase1 = 0;
+float32_t phase2 = 0;
+void lock_phase()
+{
+
+	float32_t error = 0;
+
+	AD9833_Set_Phase(AD9833_Out_Sinus, (uint32_t)(10.73742 * wave_in_freq * 32), 0, 0);
+	AD9833_Set_Frequency(AD9833_CH2, AD9833_Out_Sinus, (uint32_t)(10.73742 * wave_in_freq * 32));
+	delay_ms(1);
+	AD_get_vel();
+	phase2 = phase1;
+	phase1 = phase0;
+	phase0 = phase_detect(&FFT_struct,
+						  (uint16_t *)adc_buffer_a,
+						  (uint16_t *)adc_buffer_b,
+						  wave_in_freq,
+						  wave_in_freq * 32);
+	error = ((phase1 - phase2) + (phase0 - phase1) * 0.5 + phase0 * 0.5) * wave_in_freq * 0.00003;
+//	printf("%f\n", error);
+	wave_in_freq -= error;
+	send_Freq1_data(wave_in_freq, 0);
+}                                    

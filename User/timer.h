@@ -19,6 +19,7 @@
 #ifndef __TIMER_H
 #define __TIMER_H
 #include "main.h"
+#include "arm_math.h" 
 //-----------------------------------------------------------------
 
 //-----------------------------------------------------------------
@@ -42,7 +43,7 @@ extern TIM_HandleTypeDef TIM3_Handler;      //¶¨Ê±Æ÷3¾ä±ú
 //-----------------------------------------------------------------
 void TIM3_Init(u16 arr,u16 psc);
 void TIM2_Init(u16 arr,u16 psc);
-
+float32_t freq_count_test(void);
 #endif
 //-----------------------------------------------------------------
 // End Of File

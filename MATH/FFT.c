@@ -432,8 +432,48 @@ void out_put_calculate(FFT_main_struct *FFT_struct,
 	// 6. 提取实部作为输出
 	for (int i = 0; i < FFT_SIZE; i++)
 	{
-		output_signal[i] = (uint16_t)((fft_output[2 * i] + 2048) * size); // 仅取实部
+		output_signal[i] = (uint16_t)((fft_output[2 * i] + 8000)); // 仅取实部
 	}
 }
+
+float32_t phase_detect(
+    FFT_main_struct *FFT_struct,
+    uint16_t *gADCSamples,
+    uint16_t *gADCSamples2,
+    float32_t freq,
+	float32_t FS
+)
+{
+	prepare_fft_input(FFT_struct, gADCSamples);
+	prepare_fft_input2(FFT_struct, gADCSamples2);
+	
+	arm_cfft_instance_f32 *S = (arm_cfft_instance_f32 *)&arm_cfft_sR_f32_len4096;
+	arm_cfft_f32(S, fft_input, 0, 1); // ifftFlag = 0, doBitReverse = 1
+	arm_cfft_f32(S, fft_input2, 0, 1);
+
+	uint32_t bin_index = (uint32_t)(((uint64_t)freq * FFT_SIZE) / FS);
+	if (bin_index >= FFT_SIZE / 2)
+		return 0.0f;
+
+	float32_t real = fft_input[2 * bin_index];
+	float32_t imag = fft_input[2 * bin_index + 1];
+	float32_t real2 = fft_input2[2 * bin_index];
+	float32_t imag2 = fft_input2[2 * bin_index + 1];
+
+	float32_t phase = atan2f(imag, real);
+	float32_t phase2 = atan2f(imag2, real2);
+
+	// 计算相位差
+	float32_t phase_diff = phase2 - phase;
+	if (phase_diff > PI)
+		phase_diff -= 2.0f * PI;
+	else if (phase_diff < -PI)
+		phase_diff += 2.0f * PI;
+
+	return phase_diff;
+}
+
+
+
 
 #endif

@@ -19,62 +19,92 @@
 #include "usart.h"
 #include "delay.h"
 #include "string.h"
-#include "arm_math.h" 
+#include "arm_math.h"
 //-----------------------------------------------------------------
-
+__IO system_state = SYSTEM_FREE;
 u8 USART_RX_BUF[USART_REC_LEN];	 // 接收缓冲,最大USART_REC_LEN个字节.
 u16 USART_RX_STA = 0;			 // 接收状态标记（bit15：接收完成标志  bit14：接收到0x0d   bit13~0：接收到的有效字节数目）
 u8 aRxBuffer[RXBUFFERSIZE];		 // HAL库使用的串口接收缓冲
 UART_HandleTypeDef UART_Handler; // UART句柄
 __IO uint8_t uart_receive_buffer[256];
+__IO uint8_t uart_receive_bufferprocess[256];
 UART_HandleTypeDef huart2;
 
-uint8_t data_len;
+__IO uint8_t data_len;
 DMA_HandleTypeDef hdma_usart2_rx;
 
-
-
-void process_received_data(uint16_t data_len)
+void process_received_data()
 {
-	float32_t freq_set = 0;
-	float32_t VPP_mV = 0;
-	switch (uart_receive_buffer[0])
+	if (data_len)
 	{
-	case 0x45://启动频率幅值设定
-		freq_set = uart_receive_buffer[2] + (uart_receive_buffer[3] << 8) + (uart_receive_buffer[4] << 16) + (uart_receive_buffer[5] << 24);
-		VPP_mV = uart_receive_buffer[6] + (uart_receive_buffer[7] << 8) + (uart_receive_buffer[8] << 16) + (uart_receive_buffer[9] << 24);
-		if(uart_receive_buffer[1] == 0x61)
+		float32_t freq_set = 0;
+		float32_t VPP_mV = 0;
+		switch (uart_receive_bufferprocess[0])
 		{
-		    dac_amplitude_set(freq_set, VPP_mV/1000.0f,0); // 设置DAC输出幅值
-			printf("Freq Set: %lu Hz, VPP: %lu mV\n", freq_set, VPP_mV);
-		}
-		else
-		{
-			dac_amplitude_set(freq_set, VPP_mV/1000.0f,1);
-		}
-		
-		break;
-	case 0x50://启动扫频
-			printf("Start Sweep Frequency\n");
-			freq_test();
-			Filter_identification();
-		break;
-	case 0x49://启动锁相输出
-			printf("Start Phase Lock Output\n");
+		case 0x45: // 启动频率幅值设定
 
-		break;
-	case 0x55://启动幅频特性显示
-			printf("Start Amplitude Frequency Display\n");
-		break;
-	case 0x56://启动幅频特性显示
-			printf("Start Amplitude Frequency Display\n");
-		break;
-	default:
-		break;
+			freq_set = uart_receive_bufferprocess[2] + (uart_receive_bufferprocess[3] << 8) + (uart_receive_bufferprocess[4] << 16) + (uart_receive_bufferprocess[5] << 24);
+			VPP_mV = uart_receive_bufferprocess[6] + (uart_receive_bufferprocess[7] << 8) + (uart_receive_bufferprocess[8] << 16) + (uart_receive_bufferprocess[9] << 24);
+			if (uart_receive_bufferprocess[1] == 0x61)
+			{
+				dac_amplitude_set(freq_set, VPP_mV / 1000.0f, 0); // 设置DAC输出幅值
+			}
+			else
+			{
+				dac_amplitude_set(freq_set, VPP_mV / 1000.0f, 1);
+			}
+
+			break;
+		case 0x50: // 启动扫频
+			if (system_state == SYSTEM_FREE)
+			{
+				uint8_t chaar[30] = {0};
+				sprintf((char *)chaar, "page1.t7.txt=\"学习中\"");
+				chaar[21] = 0xff;
+				chaar[22] = 0xff;
+				chaar[23] = 0xff;
+				HAL_UART_Transmit(&huart2, chaar, 24, 1000);
+				sprintf((char *)chaar, "page2.t7.txt=\"学习中\"");
+				chaar[21] = 0xff;
+				chaar[22] = 0xff;
+				chaar[23] = 0xff;
+				HAL_UART_Transmit(&huart2, chaar, 24, 1000);
+				// printf("page1.t7.txt=\"学习中\"");
+				// printf("page2.t7.txt=\"学习中\"");
+				freq_scan_test();
+				Filter_identification();
+				// printf("page1.t7.txt=\"学习完成\"");
+				// printf("page2.t7.txt=\"学习完成\"");
+				sprintf((char *)chaar, "page1.t7.txt=\"学习完成\"");
+				chaar[23] = 0xff;
+				chaar[24] = 0xff;
+				chaar[25] = 0xff;
+				HAL_UART_Transmit(&huart2, chaar, 26, 1000);
+				sprintf((char *)chaar, "page2.t7.txt=\"学习完成\"");
+				chaar[23] = 0xff;
+				chaar[24] = 0xff;
+				chaar[25] = 0xff;
+				HAL_UART_Transmit(&huart2, chaar, 26, 1000);
+			}
+			break;
+		case 0x49: // 启动锁相输出
+			passby_output_set();
+			break;
+		case 0x55: // 启动幅频特性显示
+			break;
+		case 0x56: // 启动幅频特性显示
+			break;
+		default:
+			break;
+		}
+		memset((void *)uart_receive_bufferprocess, 0, sizeof(uart_receive_bufferprocess)); // 清空接收缓冲
 	}
-	memset((void *)uart_receive_buffer, 0, sizeof(uart_receive_buffer)); // 清空接收缓冲
 }
-
+// SYSTEM_FREE,
+// SYSTEM_SCANFREQ,
+// SYSTEM_OUTPUT_DIRECT,
+// SYSTEM_OUTPUT_OVERFILTER,
+// SYSTEM_OUTPUT_COLLECT,
 //-----------------------------------------------------------------
 // void uart_init(u32 bound)
 //-----------------------------------------------------------------

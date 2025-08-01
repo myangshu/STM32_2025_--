@@ -59,6 +59,12 @@ void out_put_calculate(FFT_main_struct *FFT_struct,
 					   uint16_t *output_signal,
 					   float32_t freq_test_result[][FREQ_POINT_COUNT],
 					   float32_t freq_num);
-
+float32_t phase_detect(
+    FFT_main_struct *FFT_struct,
+    uint16_t *gADCSamples,
+    uint16_t *gADCSamples2,
+    float32_t freq,
+	float32_t FS
+);
 
 #endif

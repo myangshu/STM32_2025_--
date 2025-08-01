@@ -163,17 +163,20 @@ void SysTick_Handler(void)
 {
 	HAL_IncTick();
 }
-
+extern __IO uint8_t data_len;
+extern __IO uint8_t uart_receive_bufferprocess[256];
 void USART2_IRQHandler(void)
 {
 	__HAL_UART_CLEAR_IDLEFLAG(&huart2);
 	HAL_UART_IRQHandler(&huart2);
 	
-	uint16_t data_len = 256 - __HAL_DMA_GET_COUNTER(&hdma_usart2_rx);
+	data_len = 256 - __HAL_DMA_GET_COUNTER(&hdma_usart2_rx);
 	if (data_len > 0)
 	{
 		delay_ms(5);
-		process_received_data(data_len); // 解析有效数据
+		// process_received_data(data_len); // 解析有效数据
+		data_len = 256 - __HAL_DMA_GET_COUNTER(&hdma_usart2_rx);
+		memcpy(uart_receive_bufferprocess, uart_receive_buffer, data_len+1);
 	}
 	HAL_UART_DMAStop(&huart2);
 	HAL_UART_Receive_DMA(&huart2, (uint8_t *)uart_receive_buffer, 256);

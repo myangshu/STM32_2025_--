@@ -53,12 +53,30 @@ extern u8 aRxBuffer[RXBUFFERSIZE];			 // HAL库USART接收Buffer
 #define USART_TX_GPIO_CLK_DISABLE()                __HAL_RCC_GPIOA_CLK_DISABLE()  
 
 #define USART_IRQn																 USART1_IRQn
+
+
+
+
+
+typedef enum {
+    SYSTEM_FREE,
+	SYSTEM_SCANFREQ,
+	SYSTEM_OUTPUT_DIRECT,
+	SYSTEM_OUTPUT_OVERFILTER,
+	SYSTEM_OUTPUT_COLLECT,
+} SYSTEM_STATE;
 //-----------------------------------------------------------------
 // 外部函数声明
 //-----------------------------------------------------------------
 extern void uart_init(u32 bound);
 extern void USART1_Puts_NUM(char *str, u16 N);
-void process_received_data(uint16_t data_len);
+void process_received_data();
+
+
+
+
+
+
 //-----------------------------------------------------------------
 #endif
 //-----------------------------------------------------------------

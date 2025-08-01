@@ -27,63 +27,14 @@ Project File Date:  08/01/2025
 <h2>Output:</h2>
 *** Using Compiler 'V5.06 update 7 (build 960)', folder: 'C:\Keil_v5\ARM\ARMCC\Bin'
 Build target 'FMC'
-compiling stm32f4xx_it.c...
 compiling timer.c...
-compiling main.c...
-main.c(141): warning:  #1035-D: single-precision operand implicitly converted to double-precision
-  		AD9833_Set_Phase(AD9833_Out_Sinus, (uint32_t)(10.73742 * freq), 0,  0);
-main.c(142): warning:  #1035-D: single-precision operand implicitly converted to double-precision
-  		AD9833_Set_Frequency(AD9833_CH2, AD9833_Out_Sinus,(uint32_t)(10.73742 * freq));
-main.c(77): warning:  #177-D: variable "Standard_Count"  was declared but never referenced
-  	u32 Standard_Count = 0;					// 闸门时间内标准信号的计数值
-main.c(78): warning:  #177-D: variable "Measured_Count"  was declared but never referenced
-    u32 Measured_Count = 0;					// 闸门时间内待测信号的计数值
-main.c(80): warning:  #177-D: variable "Frequency"  was declared but never referenced
-  	  float Frequency = 0;
-main.c: 5 warnings, 0 errors
-compiling freq_test.c...
-..\MY_app\freq_test.c(1171): warning:  #1035-D: single-precision operand implicitly converted to double-precision
-  		while (freq_test_result[1][i] > PI)
-..\MY_app\freq_test.c(1173): warning:  #1035-D: single-precision operand implicitly converted to double-precision
-  			freq_test_result[1][i] -= 2.0f * PI;
-..\MY_app\freq_test.c(1177): warning:  #1035-D: single-precision operand implicitly converted to double-precision
-  			freq_test_result[1][i] += 2.0f * PI;
-..\MY_app\freq_test.c(1179): warning:  #1035-D: single-precision operand implicitly converted to double-precision
-  		printf("%.2f, %.6f, %.6f\n", freq_axis[i], freq_test_result[0][i], freq_test_result[1][i] * 180.0f / PI);
-..\MY_app\freq_test.c(1278): warning:  #513-D: a value of type "uint8_t" cannot be assigned to an entity of type "uint16_t *"
-  	start_index = point[best_period_index];
-..\MY_app\freq_test.c(1279): warning:  #513-D: a value of type "uint16_t" cannot be assigned to an entity of type "uint16_t *"
-  	segment_length = periods[best_period_index];
-..\MY_app\freq_test.c(1207): warning:  #550-D: parameter "start_index"  was set but never used
-  void Signal_truncation(uint16_t *start_index, uint16_t *segment_length)
-..\MY_app\freq_test.c(1207): warning:  #550-D: parameter "segment_length"  was set but never used
-  void Signal_truncation(uint16_t *start_index, uint16_t *segment_length)
-..\MY_app\freq_test.c(1291): warning:  #167-D: argument of type "volatile uint16_t *" is incompatible with parameter of type "uint16_t *"
-  	linear_interpolation(&adc_buffer_a[start_index], segment_length, interpolation_buffer, 4096 / segment_length);
-..\MY_app\freq_test.c(1293): warning:  #167-D: argument of type "const float32_t *" is incompatible with parameter of type "float32_t *"
-  	out_put_calculate(&FFT_struct, freq_axis, interpolation_buffer, output_signal, freq_test_result,freq);
-..\MY_app\freq_test.c(1349): warning:  #1035-D: single-precision operand implicitly converted to double-precision
-  		init_wave_tables_sin(amplitude * 0.156480); // 杞崲涓篋AC骞呭害
-..\MY_app\freq_test.c(1392): warning:  #870-D: invalid multibyte character sequence
-  		printf("婊ゆ尝鍣ㄦ埅姝㈤鐜?: %.2f Hz\n", f_cutoff);
-..\MY_app\freq_test.c(1402): warning:  #870-D: invalid multibyte character sequence
-  		printf("婊ゆ尝鍣ㄦ埅姝㈤鐜?: %.2f Hz\n", f_cutoff);
-..\MY_app\freq_test.c: 13 warnings, 0 errors
-compiling DFT.c...
-compiling FFT.c...
-..\MATH\FFT.c(248): warning:  #1035-D: single-precision operand implicitly converted to double-precision
-  				   i + 1, f_peak[i], v_peak[i] * 0.43116032719836, p_peak[i]);
-..\MATH\FFT.c: 1 warning, 0 errors
-compiling usart.c...
-..\User\usart.c(49): warning:  #181-D: argument is incompatible with corresponding format string conversion
-  			printf("Freq Set: %lu Hz, VPP: %lu mV\n", freq_set, VPP_mV);
-..\User\usart.c(49): warning:  #181-D: argument is incompatible with corresponding format string conversion
-  			printf("Freq Set: %lu Hz, VPP: %lu mV\n", freq_set, VPP_mV);
-..\User\usart.c: 2 warnings, 0 errors
+..\User\usart.h(73): warning:  #1295-D: Deprecated declaration process_received_data - give arg types
+  void process_received_data();
+..\User\timer.c: 1 warning, 0 errors
 linking...
-Program Size: Code=33996 RO-data=45884 RW-data=125396 ZI-data=115676  
+Program Size: Code=24292 RO-data=5036 RW-data=125412 ZI-data=66780  
 FromELF: creating hex file...
-".\OBJ\FMC.axf" - 0 Error(s), 21 Warning(s).
+".\OBJ\FMC.axf" - 0 Error(s), 1 Warning(s).
 
 <h2>Software Packages used:</h2>
 
@@ -96,7 +47,7 @@ Package Vendor: Keil
   C:\Users\yangshu\AppData\Local\Arm\Packs\Keil\STM32F4xx_DFP\2.17.1\Drivers\CMSIS\Device\ST\STM32F4xx\Include
 
 <h2>Collection of Component Files used:</h2>
-Build Time Elapsed:  00:00:08
+Build Time Elapsed:  00:00:04
 </pre>
 </body>
 </html>

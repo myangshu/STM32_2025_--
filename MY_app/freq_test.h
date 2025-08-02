@@ -31,6 +31,8 @@ void output_pp_set(float32_t A_desired);
 float32_t get_dac_amplitude_for_output(float32_t f_target, float32_t A_desired);
 void dac_amplitude_set(float32_t f_target, float32_t A_desired,uint8_t passby_model);
 filter_type_t Filter_identification(void);
+float32_t FFT_test_frequency(void);
+void lock_phase(void);
 #endif
 
 

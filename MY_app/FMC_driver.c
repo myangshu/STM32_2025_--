@@ -226,6 +226,8 @@ void send_Freq2_data(double SW_Freq, double SW_Phase)
 
 void AD_get_vel()
 {
+	__disable_irq();
+	uint16_t delay = 2000;
 	uint16_t i = 0;
 	uint16_t Flag = 0;
 	uint16_t value = 0;
@@ -266,4 +268,5 @@ void AD_get_vel()
 		adc_buffer_b[i] = *(vu16 *)reg_addr(i);
 	}
 	*(vu16 *)reg_addr(60000) = 0;
+	__enable_irq();
 }

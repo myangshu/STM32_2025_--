@@ -106,13 +106,11 @@ int main(void)
 	// dac_amplitude_set(f_target, A_desired);
 	// passby_output_set();
 	// float32_t freq = 76800.0f;
-	float32_t wave_in_freq;
 	while (1)
 	{
-//		process_received_data(data_len);
-		wave_in_freq = freq_count_test();
+ 		process_received_data();
 		// passby_output_set();
-//		lock_phase();
+		// lock_phase();
 	}
 }
 //-----------------------------------------------------------------

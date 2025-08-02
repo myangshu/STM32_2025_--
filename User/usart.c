@@ -21,7 +21,7 @@
 #include "string.h"
 #include "arm_math.h"
 //-----------------------------------------------------------------
-__IO system_state = SYSTEM_FREE;
+__IO uint8_t system_state = SYSTEM_FREE;
 u8 USART_RX_BUF[USART_REC_LEN];	 // 接收缓冲,最大USART_REC_LEN个字节.
 u16 USART_RX_STA = 0;			 // 接收状态标记（bit15：接收完成标志  bit14：接收到0x0d   bit13~0：接收到的有效字节数目）
 u8 aRxBuffer[RXBUFFERSIZE];		 // HAL库使用的串口接收缓冲

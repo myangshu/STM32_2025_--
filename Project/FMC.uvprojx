@@ -454,6 +454,11 @@
               <FileType>5</FileType>
               <FilePath>..\User\timer.h</FilePath>
             </File>
+            <File>
+              <FileName>9851.c</FileName>
+              <FileType>1</FileType>
+              <FilePath>..\User\9851.c</FilePath>
+            </File>
           </Files>
         </Group>
         <Group>

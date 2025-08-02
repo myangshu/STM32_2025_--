@@ -289,6 +289,7 @@ void process_adc_fft(FFT_main_struct *FFT_struct, uint16_t *gADCSamples)
 
 float32_t freq_response[2 * FFT_SIZE];
 
+//FFT扫频计算幅频和相频
 float32_t PP_test(FFT_main_struct *FFT_struct,
 				  uint16_t *gADCSamples,
 				  uint16_t *gADCSamples2,
@@ -428,7 +429,6 @@ void out_put_calculate(FFT_main_struct *FFT_struct,
 	// 5. IFFT
 	arm_cfft_f32(S, fft_output, 1, 1); // ifft_flag = 1
 
-	float32_t size = 0.5f;
 	// 6. 提取实部作为输出
 	for (int i = 0; i < FFT_SIZE; i++)
 	{
@@ -436,13 +436,13 @@ void out_put_calculate(FFT_main_struct *FFT_struct,
 	}
 }
 
+//FFT计算相位差
 float32_t phase_detect(
     FFT_main_struct *FFT_struct,
     uint16_t *gADCSamples,
     uint16_t *gADCSamples2,
     float32_t freq,
-	float32_t FS
-)
+	float32_t FS)
 {
 	prepare_fft_input(FFT_struct, gADCSamples);
 	prepare_fft_input2(FFT_struct, gADCSamples2);
@@ -471,6 +471,34 @@ float32_t phase_detect(
 		phase_diff += 2.0f * PI;
 
 	return phase_diff;
+}
+
+float32_t freq_calculate(   FFT_main_struct *FFT_struct,
+    						uint16_t *gADCSamples,
+							float32_t FS)
+{
+	prepare_fft_input(FFT_struct, gADCSamples);
+
+	arm_cfft_instance_f32 *S = (arm_cfft_instance_f32 *)&arm_cfft_sR_f32_len4096;
+
+	arm_cfft_f32(S, fft_input, 0, 1); // ifftFlag = 0, doBitReverse = 1
+
+	arm_cmplx_mag_f32(fft_input, fft_output, FFT_SIZE);
+
+	float32_t max_index = 0;
+	float32_t max_value = 0;
+
+	for (uint16_t i = 2; i < FFT_SIZE / 2; i++)
+	{
+		if (fft_output[i] > max_value)
+		{
+			max_index = i;
+			max_value = fft_output[i];
+		}
+		
+	}
+
+	return (max_index * FS) / FFT_SIZE;
 }
 
 

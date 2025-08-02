@@ -70,7 +70,7 @@ typedef enum {
 //-----------------------------------------------------------------
 extern void uart_init(u32 bound);
 extern void USART1_Puts_NUM(char *str, u16 N);
-void process_received_data();
+void process_received_data(void);
 
 
 

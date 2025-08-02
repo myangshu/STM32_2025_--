@@ -66,5 +66,7 @@ float32_t phase_detect(
     float32_t freq,
 	float32_t FS
 );
-
+float32_t freq_calculate(   FFT_main_struct *FFT_struct,
+    						uint16_t *gADCSamples,
+							float32_t FS);
 #endif

@@ -98,6 +98,7 @@ void process_received_data()
 			break;
 		}
 		memset((void *)uart_receive_bufferprocess, 0, sizeof(uart_receive_bufferprocess)); // «Âø’Ω” ’ª∫≥Â
+		data_len = 0;
 	}
 }
 // SYSTEM_FREE,

@@ -170,8 +170,7 @@ void USART2_IRQHandler(void)
 	__HAL_UART_CLEAR_IDLEFLAG(&huart2);
 	HAL_UART_IRQHandler(&huart2);
 	
-	data_len = 256 - __HAL_DMA_GET_COUNTER(&hdma_usart2_rx);
-	if (data_len > 0)
+	if (256 - __HAL_DMA_GET_COUNTER(&hdma_usart2_rx))
 	{
 		delay_ms(5);
 		// process_received_data(data_len); // 解析有效数据

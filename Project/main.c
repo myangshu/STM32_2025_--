@@ -63,6 +63,7 @@ u16 sin_wave[4096];
 
 FFT_main_struct FFT_struct;
 
+__IO uint8_t lockphase = 0;
 // void Set_FM_Mode(double
 int main(void)
 {
@@ -110,7 +111,7 @@ int main(void)
 	{
  		process_received_data();
 		// passby_output_set();
-		// lock_phase();
+		lock_phase();
 	}
 }
 //-----------------------------------------------------------------

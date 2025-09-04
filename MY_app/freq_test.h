@@ -23,7 +23,21 @@ typedef enum filter_type
 } filter_type_t;
 #include "timer.h"
 
+typedef enum passby_model
+{
+	HIGH_PASS,
+	LOW_PASS,
+	BAND_PASS,
+	BAND_STOP,
+	NONE
+} passby_model_t;
+
+
+
+
+extern __IO uint8_t lockphase;
 extern FFT_main_struct FFT_struct;
+
 void test_out_init(void);
 void freq_scan_test(void);
 void passby_output_set(void);

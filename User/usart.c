@@ -32,6 +32,7 @@ UART_HandleTypeDef huart2;
 
 __IO uint8_t data_len;
 DMA_HandleTypeDef hdma_usart2_rx;
+extern __IO uint8_t lockphase;
 
 void process_received_data()
 {
@@ -42,7 +43,7 @@ void process_received_data()
 		switch (uart_receive_bufferprocess[0])
 		{
 		case 0x45: // 启动频率幅值设定
-
+			lockphase = 0;
 			freq_set = uart_receive_bufferprocess[2] + (uart_receive_bufferprocess[3] << 8) + (uart_receive_bufferprocess[4] << 16) + (uart_receive_bufferprocess[5] << 24);
 			VPP_mV = uart_receive_bufferprocess[6] + (uart_receive_bufferprocess[7] << 8) + (uart_receive_bufferprocess[8] << 16) + (uart_receive_bufferprocess[9] << 24);
 			if (uart_receive_bufferprocess[1] == 0x61)
